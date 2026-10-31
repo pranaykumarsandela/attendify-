@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Form, File, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import text, select
+from sqlalchemy import text, select, func
 import numpy as np
 import cv2
 import faiss
@@ -12,8 +12,16 @@ from fastapi.security import OAuth2PasswordBearer
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
 
 async def get_hod_user(token: str = Depends(oauth2_scheme)):
-    # Mock dependency
-    return {"role": "hod"}
+    from jose import jwt, JWTError
+    from config import SECRET_KEY, ALGORITHM
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        role: str = payload.get("role")
+        if role != "hod":
+            raise HTTPException(status_code=403, detail="Not authorized")
+        return {"role": role, "email": payload.get("sub")}
+    except JWTError:
+        raise HTTPException(status_code=401, detail="Invalid credentials")
 
 router = APIRouter(prefix="/api/register/face", tags=["registration"])
 
@@ -83,6 +91,10 @@ async def register_face(
         await db.commit()
         faiss_idx = face_engine.roll_map.index(roll_no)
 
+    # Get true total students from DB
+    res_count = await db.execute(select(func.count(Student.roll_no)))
+    total_students = res_count.scalar() or 0
+
     return {
         "success": True,
         "name": student.name,
@@ -90,7 +102,7 @@ async def register_face(
         "quality_score": round(quality, 4),
         "photos_processed": len(decoded_frames),
         "faiss_index": faiss_idx,
-        "total_registered": face_engine.index.ntotal
+        "total_registered": total_students
     }
 
 @router.post("/check-quality")

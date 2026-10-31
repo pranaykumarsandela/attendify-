@@ -8,7 +8,7 @@ logger = logging.getLogger(__name__)
 
 class EmbeddingStore:
     def __init__(self):
-        self.threshold = 0.50
+        self.threshold = 0.65
 
     async def register(self, roll_no, embedding):
         """

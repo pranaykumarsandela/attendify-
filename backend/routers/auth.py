@@ -35,7 +35,7 @@ async def login(req: LoginRequest, db: AsyncSession = Depends(get_db)):
     user = None
     profile = {}
     
-    # In a real app we'd verify password. For demo we seed 'demo123' as hash and accept it.
+
     if req.role == 'student':
         result = await db.execute(select(Student).where(Student.student_email == req.email))
         user = result.scalars().first()
@@ -168,3 +168,42 @@ async def reset_password(req: ResetPasswordReq, db: AsyncSession = Depends(get_d
         
     await db.commit()
     return {"message": "Password reset successfully."}
+
+class ChangePasswordReq(BaseModel):
+    email: str
+    role: str
+    old_password: str
+    new_password: str
+
+@router.post("/change-password")
+async def change_password(req: ChangePasswordReq, db: AsyncSession = Depends(get_db)):
+    user = None
+    if req.role == 'student':
+        res = await db.execute(select(Student).where(Student.student_email == req.email))
+        user = res.scalars().first()
+    elif req.role == 'parent':
+        res = await db.execute(select(Student).where(Student.parent_email == req.email))
+        user = res.scalars().first()
+        if user and not verify_password(req.old_password, user.parent_password_hash):
+            raise HTTPException(status_code=400, detail="Incorrect old password")
+    elif req.role == 'teacher':
+        res = await db.execute(select(Faculty).where(Faculty.email == req.email))
+        user = res.scalars().first()
+    elif req.role == 'hod':
+        res = await db.execute(select(HOD).where(HOD.email == req.email))
+        user = res.scalars().first()
+
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+        
+    if req.role != 'parent' and not verify_password(req.old_password, user.password_hash):
+        raise HTTPException(status_code=400, detail="Incorrect old password")
+
+    hashed_password = get_password_hash(req.new_password)
+    if req.role == 'parent':
+        user.parent_password_hash = hashed_password
+    else:
+        user.password_hash = hashed_password
+
+    await db.commit()
+    return {"message": "Password changed successfully"}
