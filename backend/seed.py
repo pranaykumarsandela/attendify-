@@ -9,13 +9,14 @@ logger = logging.getLogger(__name__)
 
 async def seed_db():
     async with AsyncSessionLocal() as db:
-        # Seed default HOD if not exists
-        result = await db.execute(select(HOD).limit(1))
-        if not result.scalars().first():
-            logger.info("Seeding database with default HOD...")
+        # Ensure HOD shyamala@gmail.com exists with password '1'
+        result = await db.execute(select(HOD).where(HOD.email == "shyamala@gmail.com"))
+        hod = result.scalars().first()
+        if not hod:
+            logger.info("Seeding database with default HOD shyamala@gmail.com...")
             hod = HOD(name="Shyamala", email="shyamala@gmail.com", password_hash=get_password_hash("1"), department="CSE")
             db.add(hod)
-            await db.commit()
-            logger.info("Default HOD seeded successfully.")
-
+        else:
+            hod.password_hash = get_password_hash("1")
         await db.commit()
+        logger.info("HOD shyamala@gmail.com verified successfully.")
