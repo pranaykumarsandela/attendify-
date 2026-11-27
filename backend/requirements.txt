@@ -2,6 +2,7 @@
 fastapi
 uvicorn
 sqlalchemy
+greenlet
 aiosqlite
 opencv-python-headless
 ultralytics
@@ -21,3 +22,5 @@ psycopg2-binary
 pgvector
 faiss-cpu
 python-dotenv
+requests
+twilio
