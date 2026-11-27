@@ -1,0 +1,28 @@
+name: Sync Backend to Hugging Face Spaces
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/sync_to_hf.yml'
+
+jobs:
+  sync-to-hub:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          lfs: true
+
+      - name: Push to Hugging Face Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          if [ -n "$HF_TOKEN" ]; then
+            git subtree push --prefix backend https://pranaykumar2005:$HF_TOKEN@huggingface.co/spaces/pranaykumar2005/fras-backend main
+          else
+            echo "HF_TOKEN secret not configured in repository. Skipping automatic Hugging Face sync."
+          fi

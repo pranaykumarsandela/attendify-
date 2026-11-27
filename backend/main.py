@@ -81,6 +81,14 @@ app.include_router(attendance.router)
 app.include_router(alerts.router)
 app.include_router(admin.router)
 
+@app.get("/health")
+async def health_check():
+    return {
+        "status": "ok",
+        "faiss_total": face_engine.index.ntotal,
+        "connected_ws": len(manager.active_connections)
+    }
+
 import base64
 import numpy as np
 import cv2
